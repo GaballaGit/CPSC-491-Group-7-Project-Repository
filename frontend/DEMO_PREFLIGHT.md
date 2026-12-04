@@ -3,10 +3,10 @@
 From the repository root, on the machine that will run the live demonstration:
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m frontend --check-demo
-python -m pytest frontend/tests -q
-python -m frontend
+uv sync --locked
+uv run ai-ids --check-demo
+uv run python -m pytest frontend/tests -q
+uv run ai-ids
 ```
 
 The preflight is read-only and does not open a window. It checks that Tkinter

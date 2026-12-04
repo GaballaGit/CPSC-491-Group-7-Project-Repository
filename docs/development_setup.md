@@ -1,97 +1,103 @@
-# AI-IDS Development Environment Setup
+# AI-IDS development setup
 
 ## Prerequisites
 
-- **Git**
-- **Python 3.12**
-- **Npcap** [version]
-- A terminal or IDE
-- Operating-system permissions required for future packet capture
+- Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+- A desktop session for the Tkinter UI.
+- Python 3.12 (uv downloads it automatically if needed).
 
-## Clone the Repository
+Install uv on macOS with Homebrew:
 
-```bash
-git clone https://github.com/maxwelltrotter/CPSC-491-Group-7-Project-Repository.git
-cd CPSC-491-Group-7-Project-Repository
+```sh
+brew install uv
 ```
 
-## 1. Create Virtual Environment
-for Windows:
-```
-py -3.12 -m venv .venv
-.venv\Scripts\activate
-```
-
-for macOS/Linux:
-```
-python3.12 -m venv .venv
-source .venv/bin/activate
-```
-
-## 2. Install Windows System Dependencies
-### Npcap
-Installation required for packet capture in Scapy.
-
-**Purpose:**
-- Provides the Windows packet-capture driver.
-- Allows Scapy to access network interfaces.
-- Supports the packet-capture proof of concept for S1-09.
-
-**Verification**
-
-Run the following commands in PowerShell:
+On Windows, in PowerShell:
 
 ```powershell
-Get-Service npcap -ErrorAction SilentlyContinue
+winget install --id astral-sh.uv -e
 ```
 
-```powershell
-python -c "from scapy.all import get_if_list; print(get_if_list())"
+Restart the terminal if uv is not yet on PATH.
+
+## Set up and launch
+
+From the cloned repository root, on either platform:
+
+```sh
+uv sync --locked
+uv run ai-ids --check-demo
+uv run ai-ids
 ```
 
-```powershell
-python -c "from scapy.all import sniff; sniff(count=5, store=False); print('Capture complete')"
+No manual virtual environment activation or pip installation is needed.
+The preflight checks bundled demo data and Tkinter imports, not whether a
+window can actually open. The UI shows synthetic alerts and does not require
+the backend. It does not capture traffic or change firewall rules.
+
+Optional local environment configuration: copy `.env.example` to `.env`
+(`cp .env.example .env` on macOS or `Copy-Item .env.example .env` in PowerShell).
+The default demo and API need no environment overrides.
+
+## Tkinter troubleshooting
+
+Tkinter is a Python/system component, not a pip dependency. Recent uv-managed
+Python builds include Tcl/Tk. Check your interpreter with:
+
+```sh
+uv run python -m tkinter
 ```
 
+If Tkinter is unavailable:
 
-**Installation:**
+- **macOS:** install `python@3.12` and `python-tk@3.12` with Homebrew. Recreate
+  the environment using `uv venv --python "$(brew --prefix python@3.12)/bin/python3.12" --clear`,
+  then run `uv sync --locked`.
+- **Windows:** install Python 3.12 from python.org with the **Tcl/Tk and IDLE**
+  option enabled. Recreate the environment with
+  `uv venv --python "C:\path\to\Python312\python.exe" --clear`, then run
+  `uv sync --locked`.
+- **Linux:** use a desktop session and a Python build with Tk support. For a
+  system Python, install the matching distribution Tk package and explicitly
+  select that interpreter when creating the uv environment.
 
-1. Open PowerShell.
-2. Check whether WinGet is available:
+Recreating `.venv` replaces only the local development environment, not source
+files. A remote/headless terminal cannot display the UI without a display server.
 
-   ```powershell
-   winget --version
-   ```
+## Backend (independent of the demo)
 
-3. Search for Npcap:
+In another terminal at the repository root:
 
-   ```powershell
-   winget search Npcap
-   ```
-
-4. If a verified package is available, install it using its exact
-   package identifier. Otherwise, download the installer from:
-
-   https://npcap.com/
-
-5. Complete the installation using the required default settings.
-
-
-## 2. Install Dependencies
-
-```
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+```sh
+uv run ai-ids-backend
 ```
 
-## 3. Configure Environment Variables
+Visit http://127.0.0.1:5000/health. SQLite tables are created automatically.
+Debug mode is off by default; enable it only for local development with the
+`FLASK_DEBUG=1` environment variable. The server is not for production use.
 
-Copy .env.example to .env.
-Update local settings if necessary.
+## Tests and lint
 
-## 4. Verify the Environment
+```sh
+uv run python -m pytest
+uv run python -m pytest backend/tests/ --cov=app --cov-report=term-missing
+uv run flake8 backend
+uv run python scripts/verify_environment.py
 ```
-python .\scripts\verify_environment.py
-pytest
-```
 
+The default sync includes development/test dependencies. CI uses
+`uv sync --locked` and `uv run --locked` to prevent dependency drift.
+
+## Updating dependencies
+
+Use `uv add <package>` for runtime dependencies or `uv add --dev <package>`
+for development tools. Commit `pyproject.toml` and `uv.lock` together.
+Use `uv lock --upgrade` only when intentionally upgrading locked versions.
+The old requirements files are replaced by this workflow.
+
+## Optional packet capture prerequisites
+
+These are **not required for the mock desktop demo**. Windows live packet
+capture with Scapy needs [Npcap](https://npcap.com/). macOS/Linux capture may
+require additional OS permissions. Capture only on networks you are authorized
+to monitor. No privileged capture is needed to run the tests above.

@@ -14,34 +14,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.12'
+          version: '0.13.10'
+          enable-cache: true
 
-      - name: Install root dependencies (detection / shared models)
-        run: pip install -r requirements.txt
-
-      - name: Install backend dependencies (Flask app)
-        run: pip install -r backend/requirements.txt
+      - name: Install locked environment
+        run: uv sync --locked
 
       - name: Lint with flake8
-        run: |
-          pip install flake8
-          flake8 backend
+        run: uv run --locked flake8 backend
 
-      - name: Run root-level tests (detection & model tests)
-        run: python -m pytest tests/ frontend/tests/
+      - name: Validate desktop demo entry point
+        run: uv run --locked ai-ids --check-demo
+
+      - name: Run root-level and frontend tests
+        run: uv run --locked python -m pytest tests/ frontend/tests/
 
       - name: Run backend tests with coverage
-        run: |
-          cd backend
-          python -m pytest tests/ --cov=app --cov-report=term-missing
+        run: uv run --locked python -m pytest backend/tests/ --cov=app --cov-report=term-missing
 
       - name: Confirm Flask app builds and starts
-        run: |
-          cd backend
-          python -c "from app import create_app; create_app(); print('Flask app OK')"
+        run: uv run --locked python -c "from app import create_app; create_app(); print('Flask app OK')"
 
       - name: Show build version
         run: cat VERSION
