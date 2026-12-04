@@ -10,10 +10,10 @@ use `unittest`-style classes but are collected and executed through `pytest`.
 
 Run all commands from the repository root. The project targets Python 3.12.
 
-Install the project dependencies with:
+Install uv (see [development setup](../docs/development_setup.md)), then dependencies:
 
 ```bash
-python -m pip install -r requirements.txt
+uv sync --locked
 ```
 
 ## Test Commands
@@ -21,13 +21,13 @@ python -m pip install -r requirements.txt
 Run only the frontend mock IDS service tests:
 
 ```bash
-python -m pytest frontend/tests/test_mock_ids_service.py -q
+uv run python -m pytest frontend/tests/test_mock_ids_service.py -q
 ```
 
 Run the complete repository test suite:
 
 ```bash
-python -m pytest -q
+uv run python -m pytest -q
 ```
 
 ## Current Frontend Test Coverage
@@ -62,14 +62,12 @@ work.
 The group-standardized test command is:
 
 ```bash
-python -m pytest
+uv run python -m pytest
 ```
 
 The frontend tests are structured so that this repository-wide command
-automatically discovers them. The group-level GitHub Actions workflow should use
-the same command. This document does not claim that the shared workflow has
-already been implemented, and a separate frontend-specific workflow should not
-be created.
+automatically discovers them. The shared GitHub Actions workflow runs these
+tests and the backend tests in separate steps using the same locked uv environment.
 
 ## Warning Note
 
@@ -107,8 +105,8 @@ git rev-parse --show-toplevel
 Install the project requirements and verify pytest:
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pytest --version
+uv sync --locked
+uv run python -m pytest --version
 ```
 
 ### Test Collection Problems
@@ -116,8 +114,8 @@ python -m pytest --version
 Inspect frontend and repository-wide collection with:
 
 ```bash
-python -m pytest frontend/tests/test_mock_ids_service.py --collect-only -q
-python -m pytest --collect-only -q
+uv run python -m pytest frontend/tests/test_mock_ids_service.py --collect-only -q
+uv run python -m pytest --collect-only -q
 ```
 
 ### Test Failures and Warnings

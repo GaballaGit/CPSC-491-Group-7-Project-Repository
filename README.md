@@ -1,22 +1,56 @@
-# CPSC-491-Group-7-Project-Repository
+# CPSC-491 Group 7 — AI IDS
 
-## CI/CD Pipeline
+A Python desktop demo (Tkinter) and a separate local Flask API. The desktop
+currently uses **mock/synthetic data**; it does not connect to the backend or
+perform live detection or firewall blocking.
 
-We use GitHub Actions for CI. The workflow lives at `.github/workflows/ci.yml` and runs automatically on every push and pull request into `main`.
+## Quick start
 
-What it does:
-1. Checks out the code
-2. Sets up Python 3.12
-3. Installs dependencies from both `requirements.txt` (root, detection/model code) and `backend/requirements.txt` (Flask app)
-4. Runs the root-level tests (`pytest tests/`)
-5. Runs the backend tests (`pytest backend/tests/`)
-6. Confirms the Flask app can actually import and start
-7. Prints the current version from the `VERSION` file
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run
+these commands from the repository root (macOS or Windows):
 
-**Versioning:** The `VERSION` file at the root follows `major.sprint.patch` (e.g. `0.2.0` for Sprint 2). Bump the middle number each sprint. GitHub Actions also gives every run its own build number automatically under the Actions tab, so any two builds can always be told apart.
+```sh
+uv sync --locked
+uv run ai-ids
+```
 
-**Adding to the pipeline:** If you want to add your own step (a linter, more tests, etc.), add it to the existing `ci.yml` rather than creating a new workflow file, we're keeping everything in one pipeline so it's easy to follow.
+uv installs Python 3.12 and manages the virtual environment automatically. No
+manual environment activation is needed. A desktop session and Tkinter are
+required for the UI. See [development setup](docs/development_setup.md) for
+platform prerequisites and troubleshooting.
+
+## Commands
+
+```sh
+uv run ai-ids --check-demo       # Validate mock data and Tkinter without a window
+uv run ai-ids-backend            # Separate API at http://127.0.0.1:5000
+uv run python -m pytest          # All tests
+uv run flake8 backend           # Backend lint
+```
+
+The backend creates its SQLite database automatically. Check
+http://127.0.0.1:5000/health for a proof-of-life response. It is not required
+for the desktop demo. These launch commands are for local development only.
+
+Dependencies are declared in `pyproject.toml` and locked in `uv.lock`, replacing
+the former requirements files. Use `uv add` (or `uv add --dev`) to change them
+and commit both files. `uv sync --locked` verifies the lockfile is current.
+
+## CI/CD
+
+GitHub Actions runs on pushes and pull requests to `main`. It installs the
+locked uv environment, lints the backend, checks the demo entry point, runs
+root/frontend and backend tests (with backend coverage), and verifies Flask
+application creation.
+
+`VERSION` is the package version source, following `major.sprint.patch`
+(e.g. `0.2.0` for Sprint 2). Bump the middle number each sprint and refresh
+`uv.lock` with `uv lock`. GitHub Actions also provides a build number per run.
 
 ## Resetting the local database
 
-The app uses db.create_all(), which creates missing tables but does not add new columns to a table that already exists. If you pulled changes that touch the User model (for example the failed_attempts and locked columns) and see an error like "no such column: users.failed_attempts", delete the old database file in backend/instance and start the app again. It will build a fresh one. Tests are not affected, since each test uses its own temporary database.
+The backend uses `db.create_all()`, which creates missing tables but does not
+add columns to existing tables. If model changes cause a "no such column"
+error, stop the backend and remove its old SQLite database under
+`backend/instance` (or the installed application's instance directory), then
+restart. **This deletes local data.** Tests use temporary databases.

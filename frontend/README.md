@@ -303,17 +303,19 @@ The Sprint 1 frontend skeleton is a local Tkinter application and is intentional
 From the repository root:
 
 ```bash
-python -m frontend
+uv sync --locked
+uv run ai-ids
 ```
 
 This launches the Tkinter application through `frontend/__main__.py`.
+Install uv first; see [development setup](../docs/development_setup.md).
 
 ### Run the mock service tests
 
 From the repository root:
 
 ```bash
-python -m unittest frontend.tests.test_mock_ids_service
+uv run python -m unittest frontend.tests.test_mock_ids_service
 ```
 
 The test suite uses Python's built-in `unittest` module. No additional test dependency is required.

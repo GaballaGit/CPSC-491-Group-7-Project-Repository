@@ -1,6 +1,11 @@
 # Python generated files
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
 
 # Pytest cache
 .pytest_cache/
