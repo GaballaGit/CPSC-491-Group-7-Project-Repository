@@ -70,6 +70,7 @@ def review_screen() -> SimpleNamespace:
         next_action_var=FakeVar("Compare related sample logs."),
         owner_var=FakeVar("On-call analyst"),
         review_status_var=FakeVar("Mock/Synthetic review data only"),
+        severity_filter_var=FakeVar("All"),
     )
     state._refresh_review_history = lambda: AlertsFrame._refresh_review_history(state)
     return state

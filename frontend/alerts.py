@@ -5,6 +5,15 @@ from tkinter import filedialog, messagebox, ttk
 
 from .services.ids_service import IDSService
 
+SEVERITY_FILTERS = ("All", "High", "Medium", "Low")
+
+
+# Severity Filter - All/High/Medium/Low
+def filter_alerts_by_severity(alerts: list[dict], severity: str) -> list[dict]:
+    if severity == "All":
+        return list(alerts)
+    return [alert for alert in alerts if alert.get("severity") == severity]
+
 
 class AlertsFrame(ttk.Frame):
     _ALERT_SOURCE_LABEL = "Source: Mock/Synthetic | Backend integration not verified"
@@ -30,6 +39,19 @@ class AlertsFrame(ttk.Frame):
         ttk.Label(header, text=self._ALERT_SOURCE_LABEL).grid(
             row=0, column=1, sticky="e"
         )
+
+        # Severity Filter - Dropdown
+        self.severity_filter_var = tk.StringVar(value="All")
+        ttk.Label(header, text="Severity:").grid(row=0, column=2, sticky="e", padx=(16, 6))
+        severity_box = ttk.Combobox(
+            header,
+            textvariable=self.severity_filter_var,
+            values=SEVERITY_FILTERS,
+            state="readonly",
+            width=8,
+        )
+        severity_box.grid(row=0, column=3, sticky="e")
+        severity_box.bind("<<ComboboxSelected>>", self._on_severity_filter_changed)
 
         columns = ("timestamp", "source_ip", "threat_type", "severity", "confidence")
         self.tree = ttk.Treeview(self, columns=columns, show="headings", height=12)
@@ -137,7 +159,10 @@ class AlertsFrame(ttk.Frame):
     def refresh(self) -> None:
         for item in self.tree.get_children():
             self.tree.delete(item)
-        for alert in self.service.get_alerts():
+        alerts = filter_alerts_by_severity(
+            self.service.get_alerts(), self.severity_filter_var.get()
+        )
+        for alert in alerts:
             confidence = alert.get("confidence")
             confidence_text = "" if confidence is None else f"{float(confidence):.0%}"
             self.tree.insert(
@@ -154,6 +179,9 @@ class AlertsFrame(ttk.Frame):
             )
         self.selected_alert_var.set("No alert selected")
         self._refresh_review_history()
+
+    def _on_severity_filter_changed(self, _event: tk.Event[tk.Misc]) -> None:
+        self.refresh()
 
     def _on_alert_selected(self, _event: tk.Event[tk.Misc]) -> None:
         selected = self.tree.selection()
