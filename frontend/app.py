@@ -5,6 +5,7 @@ from tkinter import ttk
 
 from .alerts import AlertsFrame
 from .ban_list import BanListFrame
+from .capture_analysis import CaptureAnalysisFrame
 from .dashboard import DashboardFrame
 from .log_history import LogHistoryFrame
 from .services.mock_ids_service import MockIDSService
@@ -36,6 +37,7 @@ class AIIDSApp(tk.Tk):
         self.frames = {
             "Dashboard": DashboardFrame(self.content, self.service),
             "Alerts": AlertsFrame(self.content, self.service),
+            "Capture Analysis": CaptureAnalysisFrame(self.content, self.service),
             "Log History": LogHistoryFrame(self.content, self.service),
             "Ban List": BanListFrame(self.content, self.service),
             "Settings": SettingsFrame(self.content, self.service),

@@ -21,6 +21,14 @@ class IDSService(ABC):
         """Return alert records for presentation."""
 
     @abstractmethod
+    def load_capture_file(self, path: str | Path) -> dict[str, Any]:
+        """Run signature detection over a saved capture file.
+
+        Flagged packets become alerts. Returns a summary and per-packet rows.
+        Raises ValueError when the file cannot be read as a capture.
+        """
+
+    @abstractmethod
     def get_alert_reviews(self) -> list[dict[str, Any]]:
         """Return mock or backend-provided alert review records."""
 
