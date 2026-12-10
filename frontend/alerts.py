@@ -6,6 +6,18 @@ from tkinter import filedialog, messagebox, ttk
 from .services.ids_service import IDSService
 
 SEVERITY_FILTERS = ("All", "High", "Medium", "Low")
+SEVERITY_ROW_COLORS = {"High": "#f8d7da", "Medium": "#fff3cd", "Low": "#d1e7dd"}
+ALERT_DETAIL_FIELDS = (
+    ("Alert ID", "alert_id"),
+    ("Time", "timestamp"),
+    ("Source IP", "source_ip"),
+    ("Threat type", "threat_type"),
+    ("Severity", "severity"),
+    ("Detection method", "detection_method"),
+    ("Confidence", "confidence"),
+    ("Description", "description"),
+)
+_MISSING = "—"
 
 
 # Severity Filter - All/High/Medium/Low
@@ -13,6 +25,36 @@ def filter_alerts_by_severity(alerts: list[dict], severity: str) -> list[dict]:
     if severity == "All":
         return list(alerts)
     return [alert for alert in alerts if alert.get("severity") == severity]
+
+
+# Row Colors - Severity Tag
+def severity_row_tags(severity: str) -> tuple[str, ...]:
+    return (severity,) if severity in SEVERITY_ROW_COLORS else ()
+
+
+# Confidence - Percent Text
+def format_confidence(confidence: float | None) -> str:
+    return "" if confidence is None else f"{float(confidence):.0%}"
+
+
+# Details Panel - Label/Value Rows
+def alert_detail_rows(alert: dict) -> list[tuple[str, str]]:
+    rows = []
+    for label, key in ALERT_DETAIL_FIELDS:
+        value = alert.get(key)
+        text = format_confidence(value) if key == "confidence" else value
+        rows.append((label, str(text) if text not in (None, "") else _MISSING))
+    return rows
+
+
+# Details Panel - Fill Or Clear
+def fill_alert_details(detail_vars: dict, alert: dict | None) -> None:
+    if alert is None:
+        rows = [(label, "") for label, _key in ALERT_DETAIL_FIELDS]
+    else:
+        rows = alert_detail_rows(alert)
+    for label, text in rows:
+        detail_vars[label].set(text)
 
 
 class AlertsFrame(ttk.Frame):
@@ -31,7 +73,7 @@ class AlertsFrame(ttk.Frame):
         self.rowconfigure(3, weight=1)
 
         header = ttk.Frame(self)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         header.columnconfigure(1, weight=1)
         ttk.Label(header, text="Alerts", font=("TkDefaultFont", 18, "bold")).grid(
             row=0, column=0, sticky="w"
@@ -67,8 +109,25 @@ class AlertsFrame(ttk.Frame):
         self.tree.grid(row=1, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", self._on_alert_selected)
 
+        # Row Colors - Severity Tags
+        for severity, color in SEVERITY_ROW_COLORS.items():
+            self.tree.tag_configure(severity, background=color)
+
+        # Details Panel - Selected Alert
+        details_frame = ttk.LabelFrame(self, text="Alert details", padding=10)
+        details_frame.grid(row=1, column=1, sticky="nsew", padx=(10, 0))
+        details_frame.columnconfigure(1, weight=1)
+        self.detail_vars = {label: tk.StringVar() for label, _key in ALERT_DETAIL_FIELDS}
+        for row, (label, _key) in enumerate(ALERT_DETAIL_FIELDS):
+            ttk.Label(details_frame, text=f"{label}:").grid(
+                row=row, column=0, sticky="nw", padx=(0, 6), pady=2
+            )
+            ttk.Label(
+                details_frame, textvariable=self.detail_vars[label], wraplength=220
+            ).grid(row=row, column=1, sticky="nw", pady=2)
+
         review_frame = ttk.LabelFrame(self, text="Review selected alert", padding=10)
-        review_frame.grid(row=2, column=0, sticky="ew", pady=(10, 6))
+        review_frame.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 6))
         review_frame.columnconfigure(1, weight=1)
         review_frame.columnconfigure(3, weight=1)
 
@@ -136,7 +195,7 @@ class AlertsFrame(ttk.Frame):
         )
 
         history_frame = ttk.LabelFrame(self, text="Review history", padding=6)
-        history_frame.grid(row=3, column=0, sticky="nsew", pady=(4, 0))
+        history_frame.grid(row=3, column=0, columnspan=2, sticky="nsew", pady=(4, 0))
         history_frame.columnconfigure(0, weight=1)
         history_frame.rowconfigure(0, weight=1)
         review_columns = ("alert_id", "disposition", "status", "reviewer", "reviewed_at")
@@ -163,8 +222,6 @@ class AlertsFrame(ttk.Frame):
             self.service.get_alerts(), self.severity_filter_var.get()
         )
         for alert in alerts:
-            confidence = alert.get("confidence")
-            confidence_text = "" if confidence is None else f"{float(confidence):.0%}"
             self.tree.insert(
                 "",
                 "end",
@@ -174,10 +231,12 @@ class AlertsFrame(ttk.Frame):
                     alert.get("source_ip", ""),
                     alert.get("threat_type", ""),
                     alert.get("severity", ""),
-                    confidence_text,
+                    format_confidence(alert.get("confidence")),
                 ),
+                tags=severity_row_tags(alert.get("severity", "")),
             )
         self.selected_alert_var.set("No alert selected")
+        fill_alert_details(self.detail_vars, None)
         self._refresh_review_history()
 
     def _on_severity_filter_changed(self, _event: tk.Event[tk.Misc]) -> None:
@@ -186,6 +245,13 @@ class AlertsFrame(ttk.Frame):
     def _on_alert_selected(self, _event: tk.Event[tk.Misc]) -> None:
         selected = self.tree.selection()
         self.selected_alert_var.set(selected[0] if selected else "No alert selected")
+        alert = None
+        if selected:
+            alert = next(
+                (a for a in self.service.get_alerts() if str(a.get("alert_id")) == selected[0]),
+                None,
+            )
+        fill_alert_details(self.detail_vars, alert)
 
     def _refresh_review_history(self) -> None:
         for item in self.review_tree.get_children():
