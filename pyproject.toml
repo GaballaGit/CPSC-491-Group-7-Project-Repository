@@ -28,7 +28,7 @@ packages = ["frontend", "frontend.services", "frontend.data", "app", "app.models
 app = "backend/app"
 
 [tool.setuptools.package-data]
-frontend = ["data/*.json"]
+frontend = ["data/*.json", "data/*.pcap"]
 
 [tool.setuptools.dynamic]
 version = {file = "VERSION"}
