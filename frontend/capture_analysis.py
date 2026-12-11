@@ -15,6 +15,9 @@ class CaptureAnalysisFrame(ttk.Frame):
         "Offline signature detection on a saved capture file: TCP port 23 (Telnet) "
         "and TCP port 21 (FTP) rules. No live capture, no AI/ML, no blocking."
     )
+    # Set both colors: macOS dark mode draws white text, which is unreadable
+    # on a light highlight if only the background is set.
+    _FLAGGED_ROW_COLORS = {"background": "#f8d0cd", "foreground": "#5a0f0a"}
     _CAPTURE_FILE_TYPES = (
         ("Packet captures", "*.pcap *.pcapng *.cap"),
         ("All files", "*"),
@@ -77,7 +80,7 @@ class CaptureAnalysisFrame(ttk.Frame):
         ):
             self.tree.heading(column, text=heading)
             self.tree.column(column, width=width, anchor="w")
-        self.tree.tag_configure("flagged", background="#fde2e1")
+        self.tree.tag_configure("flagged", **self._FLAGGED_ROW_COLORS)
         self.tree.grid(row=3, column=0, sticky="nsew")
 
         ttk.Label(

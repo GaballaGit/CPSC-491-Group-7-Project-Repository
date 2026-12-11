@@ -178,3 +178,21 @@ def test_cancelled_file_dialog_changes_nothing() -> None:
 
 def test_demo_preflight_still_passes() -> None:
     assert check_demo_data()["alert_count"] == 3
+
+
+def _relative_luminance(hex_color: str) -> float:
+    channels = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def test_flagged_rows_set_readable_text_color_for_dark_mode() -> None:
+    colors = CaptureAnalysisFrame._FLAGGED_ROW_COLORS
+    assert set(colors) == {"background", "foreground"}
+
+    lighter, darker = sorted(
+        (_relative_luminance(colors["background"]), _relative_luminance(colors["foreground"])),
+        reverse=True,
+    )
+    # WCAG AA contrast for normal text.
+    assert (lighter + 0.05) / (darker + 0.05) >= 4.5
