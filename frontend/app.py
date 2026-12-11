@@ -63,12 +63,18 @@ class AIIDSApp(tk.Tk):
         self.content.columnconfigure(0, weight=1)
         self.content.rowconfigure(0, weight=1)
 
+        dashboard = DashboardFrame(self.content, self.service)
+
         self.frames = {
-            "Dashboard": DashboardFrame(self.content, self.service),
+            "Dashboard": dashboard,
             "Alerts": AlertsFrame(self.content, self.service),
             "Capture Analysis": CaptureAnalysisFrame(self.content, self.service),
             "Log History": LogHistoryFrame(self.content, self.service),
-            "Ban List": BanListFrame(self.content, self.service),
+            "Ban List": BanListFrame(
+                self.content,
+                self.service,
+                on_change=dashboard.refresh,
+            ),
             "Settings": SettingsFrame(self.content, self.service),
         }
 

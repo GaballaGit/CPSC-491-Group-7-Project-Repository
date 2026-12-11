@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -302,29 +303,86 @@ class MockIDSService(IDSService):
     def get_banned_ips(self) -> list[dict[str, Any]]:
         return deepcopy(self._banned_ips)
 
-    def block_ip(self, ip_address: str) -> dict[str, Any]:
-        if not ip_address.strip():
-            return {"success": False, "message": "IP address is required."}
+    @staticmethod
+    def _normalize_ip(ip_address: str) -> str:
+        value = ip_address.strip()
 
-        if any(item["ip_address"] == ip_address for item in self._banned_ips):
-            return {"success": False, "message": f"{ip_address} is already on the mock ban list."}
+        if not value:
+            raise ValueError("IP address is required.")
+
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError as exc:
+            raise ValueError("Enter a valid IPv4 or IPv6 address.") from exc
+
+    def validate_ip(self, ip_address: str) -> dict[str, Any]:
+        try:
+            normalized_ip = self._normalize_ip(ip_address)
+        except ValueError as exc:
+            return {
+                "success": False,
+                "message": str(exc),
+            }
+
+        return {
+            "success": True,
+            "message": "Valid IP address.",
+            "ip_address": normalized_ip,
+        }
+    def block_ip(self, ip_address: str) -> dict[str, Any]:
+        try:
+            normalized_ip = self._normalize_ip(ip_address)
+        except ValueError as exc:
+            return {"success": False, "message": str(exc)}
+
+        for item in self._banned_ips:
+            try:
+                existing_ip = self._normalize_ip(item["ip_address"])
+            except ValueError:
+                existing_ip = item["ip_address"].strip()
+
+            if existing_ip == normalized_ip:
+                return {
+                    "success": False,
+                    "message": f"{normalized_ip} is already on the mock ban list.",
+                }
 
         self._banned_ips.append(
             {
-                "ip_address": ip_address,
+                "ip_address": normalized_ip,
                 "blocked_at": "mock-now",
                 "reason": "Mock user action",
                 "severity": "Manual",
             }
         )
-        return {"success": True, "message": f"Mock block request succeeded for {ip_address}."}
+
+        return {
+            "success": True,
+            "message": f"Mock block request succeeded for {normalized_ip}.",
+        }
 
     def unblock_ip(self, ip_address: str) -> dict[str, Any]:
-        for index, item in enumerate(self._banned_ips):
-            if item["ip_address"] == ip_address:
-                del self._banned_ips[index]
-                return {"success": True, "message": f"Mock unblock request succeeded for {ip_address}."}
-        return {"success": False, "message": f"{ip_address} is not on the mock ban list."}
+        try:
+            normalized_ip = self._normalize_ip(ip_address)
+        except ValueError as exc:
+            return {"success": False, "message": str(exc)}
 
+        for index, item in enumerate(self._banned_ips):
+            try:
+                existing_ip = self._normalize_ip(item["ip_address"])
+            except ValueError:
+                existing_ip = item["ip_address"].strip()
+
+            if existing_ip == normalized_ip:
+                del self._banned_ips[index]
+                return {
+                    "success": True,
+                    "message": f"Mock unblock request succeeded for {normalized_ip}.",
+                }
+
+        return {
+            "success": False,
+            "message": f"{normalized_ip} is not on the mock ban list.",
+        }
     def get_settings(self) -> dict[str, Any]:
         return deepcopy(self._settings)
