@@ -6,6 +6,13 @@ from tkinter import filedialog, messagebox, ttk
 from .services.ids_service import IDSService
 
 SEVERITY_FILTERS = ("All", "High", "Medium", "Low")
+ALERT_COLUMN_WIDTHS = {
+    "timestamp": 155,
+    "source_ip": 115,
+    "threat_type": 145,
+    "severity": 65,
+    "confidence": 80,
+}
 SEVERITY_ROW_COLORS = {"High": "#f8d7da", "Medium": "#fff3cd", "Low": "#d1e7dd"}
 ALERT_DETAIL_FIELDS = (
     ("Alert ID", "alert_id"),
@@ -95,7 +102,7 @@ class AlertsFrame(ttk.Frame):
         severity_box.grid(row=0, column=3, sticky="e")
         severity_box.bind("<<ComboboxSelected>>", self._on_severity_filter_changed)
 
-        columns = ("timestamp", "source_ip", "threat_type", "severity", "confidence")
+        columns = tuple(ALERT_COLUMN_WIDTHS)
         self.tree = ttk.Treeview(self, columns=columns, show="headings", height=12)
         for column, heading in (
             ("timestamp", "Timestamp"),
@@ -104,8 +111,9 @@ class AlertsFrame(ttk.Frame):
             ("severity", "Severity"),
             ("confidence", "Confidence"),
         ):
+            # Column Widths - Fit Default Window
             self.tree.heading(column, text=heading)
-            self.tree.column(column, width=140, anchor="w")
+            self.tree.column(column, width=ALERT_COLUMN_WIDTHS[column], anchor="w")
         self.tree.grid(row=1, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", self._on_alert_selected)
 
