@@ -330,5 +330,90 @@ class MockIDSServiceTests(unittest.TestCase):
                         MockIDSService(data_path)
 
 
+    def test_block_ip_accepts_and_normalizes_valid_ipv4(self) -> None:
+        result = self.service.block_ip("  203.0.113.99  ")
+
+        self.assertTrue(result["success"])
+        self.assertTrue(
+            any(
+                item["ip_address"] == "203.0.113.99"
+                for item in self.service.get_banned_ips()
+            )
+        )
+
+    def test_block_ip_accepts_and_normalizes_valid_ipv6(self) -> None:
+        result = self.service.block_ip("2001:0db8:0000:0000:0000:0000:0000:0001")
+
+        self.assertTrue(result["success"])
+        self.assertTrue(
+            any(
+                item["ip_address"] == "2001:db8::1"
+                for item in self.service.get_banned_ips()
+            )
+        )
+
+    def test_block_ip_rejects_invalid_and_blank_addresses(self) -> None:
+        invalid_addresses = (
+            "",
+            "   ",
+            "not-an-ip",
+            "999.1.1.1",
+        )
+
+        initial_bans = self.service.get_banned_ips()
+
+        for address in invalid_addresses:
+            with self.subTest(address=address):
+                result = self.service.block_ip(address)
+
+                self.assertFalse(result["success"])
+                self.assertEqual(
+                    self.service.get_banned_ips(),
+                    initial_bans,
+                )
+
+    def test_block_ip_treats_equivalent_ipv6_as_duplicate(self) -> None:
+        first = self.service.block_ip("2001:db8::1")
+        duplicate = self.service.block_ip(
+            "2001:0db8:0000:0000:0000:0000:0000:0001"
+        )
+
+        self.assertTrue(first["success"])
+        self.assertFalse(duplicate["success"])
+        self.assertIn("already on the mock ban list", duplicate["message"])
+
+        matches = [
+            item
+            for item in self.service.get_banned_ips()
+            if item["ip_address"] == "2001:db8::1"
+        ]
+        self.assertEqual(len(matches), 1)
+
+    def test_unblock_ip_accepts_equivalent_ipv6_representation(self) -> None:
+        blocked = self.service.block_ip("2001:db8::1")
+        self.assertTrue(blocked["success"])
+
+        result = self.service.unblock_ip(
+            "2001:0db8:0000:0000:0000:0000:0000:0001"
+        )
+
+        self.assertTrue(result["success"])
+        self.assertFalse(
+            any(
+                item["ip_address"] == "2001:db8::1"
+                for item in self.service.get_banned_ips()
+            )
+        )
+
+    def test_unblock_ip_rejects_invalid_address_without_changing_list(self) -> None:
+        initial_bans = self.service.get_banned_ips()
+
+        result = self.service.unblock_ip("not-an-ip")
+
+        self.assertFalse(result["success"])
+        self.assertEqual(
+            self.service.get_banned_ips(),
+            initial_bans,
+        )
 if __name__ == "__main__":
     unittest.main()

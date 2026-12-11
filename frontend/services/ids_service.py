@@ -47,6 +47,9 @@ class IDSService(ABC):
     @abstractmethod
     def get_banned_ips(self) -> list[dict[str, Any]]:
         """Return currently blocked IP records."""
+    @abstractmethod
+    def validate_ip(self, ip_address: str) -> dict[str, Any]:
+        """Validate and normalize an IPv4 or IPv6 address."""
 
     @abstractmethod
     def block_ip(self, ip_address: str) -> dict[str, Any]:
