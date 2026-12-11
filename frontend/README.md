@@ -1,5 +1,10 @@
 # AI-IDS Frontend Plan
 
+> **Current authentication (SCRUM-99):** startup now requires login before the
+> dashboard. See [Authentication setup and demo checklist](AUTHENTICATION.md)
+> for backend startup (port 5001), configuration, and opt-in offline mock demos.
+> The Sprint 1 plan below is historical; IDS data remains mock/synthetic.
+
 **Owner:** Terry Li  
 **Role:** Frontend, Dashboard & Threat Response Developer  
 **Sprint:** Sprint 1 - Goal, Scope, Architecture, and Implementation Planning

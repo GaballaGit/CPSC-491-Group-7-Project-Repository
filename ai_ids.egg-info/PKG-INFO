@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: ai-ids
+Version: 0.2.0
+Summary: Group 7 AI intrusion detection system
+Requires-Python: <3.13,>=3.12
+Requires-Dist: scapy
+Requires-Dist: python-dotenv
+Requires-Dist: Flask==3.0.3
+Requires-Dist: Flask-SQLAlchemy==3.1.1
