@@ -11,13 +11,17 @@ from .log_history import LogHistoryFrame
 from .services.mock_ids_service import MockIDSService
 from .settings import SettingsFrame
 
+DEFAULT_WINDOW_SIZE = (1120, 700)
+MIN_WINDOW_SIZE = (800, 500)
+
 
 class AIIDSApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("AI-IDS")
-        self.geometry("1000x650")
-        self.minsize(800, 500)
+        # Window Size - Fits Alerts Screen
+        self.geometry("{}x{}".format(*DEFAULT_WINDOW_SIZE))
+        self.minsize(*MIN_WINDOW_SIZE)
 
         self.service = MockIDSService()
 

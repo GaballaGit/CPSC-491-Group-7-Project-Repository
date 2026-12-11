@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
-from frontend.alerts import AlertsFrame
+from frontend.alerts import ALERT_DETAIL_FIELDS, AlertsFrame
 from frontend.dashboard import DashboardFrame
 from frontend.log_history import LogHistoryFrame
 from frontend.services.mock_ids_service import MockIDSService
@@ -32,6 +32,7 @@ class FakeTree:
     def __init__(self) -> None:
         self.selected: tuple[str, ...] = ()
         self.rows: dict[str, tuple[str, ...]] = {}
+        self.tags: dict[str, tuple[str, ...]] = {}
 
     def selection(self) -> tuple[str, ...]:
         return self.selected
@@ -41,12 +42,21 @@ class FakeTree:
 
     def delete(self, item: str) -> None:
         del self.rows[item]
+        self.tags.pop(item, None)
         self.selected = tuple(selected for selected in self.selected if selected != item)
 
     def insert(
-        self, _parent: str, _position: str, *, values: tuple, iid: str | None = None
+        self,
+        _parent: str,
+        _position: str,
+        *,
+        values: tuple,
+        iid: str | None = None,
+        tags: tuple[str, ...] = (),
     ) -> None:
-        self.rows[iid or f"row-{len(self.rows)}"] = values
+        key = iid or f"row-{len(self.rows)}"
+        self.rows[key] = values
+        self.tags[key] = tags
 
 
 class FakeLabel:
@@ -70,6 +80,8 @@ def review_screen() -> SimpleNamespace:
         next_action_var=FakeVar("Compare related sample logs."),
         owner_var=FakeVar("On-call analyst"),
         review_status_var=FakeVar("Mock/Synthetic review data only"),
+        severity_filter_var=FakeVar("All"),
+        detail_vars={label: FakeVar() for label, _key in ALERT_DETAIL_FIELDS},
     )
     state._refresh_review_history = lambda: AlertsFrame._refresh_review_history(state)
     return state
