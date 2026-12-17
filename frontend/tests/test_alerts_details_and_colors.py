@@ -29,7 +29,7 @@ def details(state) -> dict[str, str]:
 @pytest.mark.parametrize("severity", ("High", "Medium", "Low"))
 def test_each_severity_gets_its_own_row_tag(severity: str) -> None:
     assert severity_row_tags(severity) == (severity,)
-    assert SEVERITY_ROW_COLORS[severity].startswith("#")
+    assert set(SEVERITY_ROW_COLORS[severity]) == {"background", "foreground"}
 
 
 # Equivalence Partitioning - Uncolored Severities
@@ -118,3 +118,21 @@ def test_missing_fields_show_a_dash_instead_of_blank() -> None:
 @pytest.mark.parametrize(("confidence", "expected"), ((0, "0%"), (1, "100%"), (None, "")))
 def test_confidence_boundaries(confidence: float | None, expected: str) -> None:
     assert format_confidence(confidence) == expected
+
+
+def _relative_luminance(hex_color: str) -> float:
+    channels = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+# Dark Mode - Text Contrast
+@pytest.mark.parametrize("severity", ("High", "Medium", "Low"))
+def test_row_colors_stay_readable_in_dark_mode(severity: str) -> None:
+    colors = SEVERITY_ROW_COLORS[severity]
+    lighter, darker = sorted(
+        (_relative_luminance(colors["background"]), _relative_luminance(colors["foreground"])),
+        reverse=True,
+    )
+    # WCAG AA contrast for normal text.
+    assert (lighter + 0.05) / (darker + 0.05) >= 4.5

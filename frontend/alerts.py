@@ -13,7 +13,12 @@ ALERT_COLUMN_WIDTHS = {
     "severity": 65,
     "confidence": 80,
 }
-SEVERITY_ROW_COLORS = {"High": "#f8d7da", "Medium": "#fff3cd", "Low": "#d1e7dd"}
+# Row Colors - Background + Dark Mode Text
+SEVERITY_ROW_COLORS = {
+    "High": {"background": "#f8d7da", "foreground": "#58151c"},
+    "Medium": {"background": "#fff3cd", "foreground": "#664d03"},
+    "Low": {"background": "#d1e7dd", "foreground": "#0a3622"},
+}
 ALERT_DETAIL_FIELDS = (
     ("Alert ID", "alert_id"),
     ("Time", "timestamp"),
@@ -118,8 +123,8 @@ class AlertsFrame(ttk.Frame):
         self.tree.bind("<<TreeviewSelect>>", self._on_alert_selected)
 
         # Row Colors - Severity Tags
-        for severity, color in SEVERITY_ROW_COLORS.items():
-            self.tree.tag_configure(severity, background=color)
+        for severity, colors in SEVERITY_ROW_COLORS.items():
+            self.tree.tag_configure(severity, **colors)
 
         # Details Panel - Selected Alert
         details_frame = ttk.LabelFrame(self, text="Alert details", padding=10)
