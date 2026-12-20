@@ -1,8 +1,26 @@
 # CPSC-491 Group 7 — AI IDS
 
-A Python desktop demo (Tkinter) and a separate local Flask API. The desktop
-currently uses **mock/synthetic data**; it does not connect to the backend or
-perform live detection or firewall blocking.
+A Python desktop app (Tkinter) with a local Flask + SQLite backend. Originally
+built by Group 7; Group 9 continued it in Sprint 6.
+
+## What works today
+
+| Area | Status |
+| --- | --- |
+| Login / registration | **Real.** Uses the backend (`/api/auth/register`, `/login`, `/me`). Required to open the dashboard. |
+| Capture Analysis | **Real detection** on saved `.pcap`/`.pcapng` files using two signature rules: TCP port 23 (Telnet) and TCP port 21 (FTP). Flagged packets are added to Alerts and the Dashboard for the session. Sample file: `frontend/data/sample_capture.pcap`. |
+| Alerts (filter, details, review, export) | Works, but the base alerts are **Mock/Synthetic** and reviews are kept in memory only. |
+| Ban List (add / unblock IPv4 and IPv6) | Input validation works; the list is **mock** and in memory. No real firewall rules are created. |
+| Dashboard, Log History, Settings | **Mock.** Settings are read-only. |
+
+### Known limitations
+
+- No AI/ML model is included; detection is signature-based only.
+- No live packet capture in the app (`capture/packet_capture.py` is a separate
+  command-line script and is not connected to the UI).
+- No alert, logging or firewall APIs on the backend; only auth and `/health`.
+- Mock data, reviews, bans and capture alerts reset when the app restarts.
+- After 5 failed logins an account is locked, and there is no unlock feature.
 
 ## Quick start
 
@@ -11,26 +29,52 @@ these commands from the repository root (macOS or Windows):
 
 ```sh
 uv sync --locked
+```
+
+**1. Start the backend** (terminal 1). It listens on http://127.0.0.1:5001.
+
+```sh
+uv run ai-ids-backend
+```
+
+**2. Start the desktop app** (terminal 2), then choose **Create account** and
+sign in.
+
+```sh
 uv run ai-ids
 ```
 
-uv installs Python 3.12 and manages the virtual environment automatically. No
-manual environment activation is needed. A desktop session and Tkinter are
-required for the UI. See [development setup](docs/development_setup.md) for
-platform prerequisites and troubleshooting.
+If the app says it cannot reach the backend, make sure step 1 is still running.
+Port 5001 is used to avoid macOS AirPlay on port 5000. To use another port,
+start the backend with `PORT=8000` and the app with
+`AIIDS_BACKEND_URL=http://127.0.0.1:8000`.
+
+Set your own `SECRET_KEY` environment variable for the backend; the built-in
+default is for local development only. Do not commit secrets or put passwords
+in screenshots.
+
+**Offline demo (no backend):** start the app with `AIIDS_ALLOW_OFFLINE_DEMO=1`
+and pick **Offline demo** on the login screen. It shows mock data only and is
+clearly labelled as not authenticated.
+
+uv installs Python 3.12 and manages the virtual environment automatically. A
+desktop session and Tkinter are required for the UI. See
+[development setup](docs/development_setup.md) for platform prerequisites and
+[frontend/AUTHENTICATION.md](frontend/AUTHENTICATION.md) for login details.
 
 ## Commands
 
 ```sh
+uv run ai-ids-backend            # Backend API at http://127.0.0.1:5001
+uv run ai-ids                    # Desktop app
 uv run ai-ids --check-demo       # Validate mock data and Tkinter without a window
-uv run ai-ids-backend            # Separate API at http://127.0.0.1:5000
 uv run python -m pytest          # All tests
-uv run flake8 backend           # Backend lint
+uv run flake8 backend            # Backend lint
 ```
 
 The backend creates its SQLite database automatically. Check
-http://127.0.0.1:5000/health for a proof-of-life response. It is not required
-for the desktop demo. These launch commands are for local development only.
+http://127.0.0.1:5001/health for a proof-of-life response. These launch
+commands are for local development only.
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`, replacing
 the former requirements files. Use `uv add` (or `uv add --dev`) to change them
