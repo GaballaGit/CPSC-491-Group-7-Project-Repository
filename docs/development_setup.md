@@ -64,7 +64,7 @@ If Tkinter is unavailable:
 Recreating `.venv` replaces only the local development environment, not source
 files. A remote/headless terminal cannot display the UI without a display server.
 
-## Backend (independent of the demo)
+## Backend (required for desktop login)
 
 In another terminal at the repository root:
 
@@ -72,8 +72,9 @@ In another terminal at the repository root:
 uv run ai-ids-backend
 ```
 
-Visit http://127.0.0.1:5000/health. SQLite tables are created automatically.
-Debug mode is off by default; enable it only for local development with the
+Visit http://127.0.0.1:5001/health. Set `PORT` to use another port (and point
+the desktop app at it with `AIIDS_BACKEND_URL`). SQLite tables are created
+automatically. Debug mode is off by default; enable it only for local development with the
 `FLASK_DEBUG=1` environment variable. The server is not for production use.
 
 ## Tests and lint
